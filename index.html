@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 취미 기록장</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f3f4f6; /* bg-gray-100 */
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* 카드 호버 효과 */
+        .hobby-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .hobby-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- 네비게이션 바 -->
+    <nav class="bg-white shadow-sm z-10 flex-shrink-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-indigo-600 text-2xl"></i>
+                        <span class="font-bold text-xl text-gray-900 tracking-tight">나의 취미 기록장</span>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> 새 기록 추가
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto flex overflow-hidden">
+        
+        <!-- 사이드바 (필터) -->
+        <aside class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col flex-shrink-0 overflow-y-auto">
+            <div class="p-6">
+                <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">카테고리</h3>
+                <ul class="space-y-2" id="categoryFilter">
+                    <li>
+                        <button onclick="filterRecords('all')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium bg-indigo-50 text-indigo-700 transition-colors filter-btn" data-category="all">
+                            전체보기
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="filterRecords('reading')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors filter-btn" data-category="reading">
+                            <i class="fa-solid fa-book mr-2 w-4 text-center"></i> 독서
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="filterRecords('movie')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors filter-btn" data-category="movie">
+                            <i class="fa-solid fa-film mr-2 w-4 text-center"></i> 영화/드라마
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="filterRecords('exercise')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors filter-btn" data-category="exercise">
+                            <i class="fa-solid fa-dumbbell mr-2 w-4 text-center"></i> 운동
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="filterRecords('music')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors filter-btn" data-category="music">
+                            <i class="fa-solid fa-music mr-2 w-4 text-center"></i> 음악
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="filterRecords('other')" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors filter-btn" data-category="other">
+                            <i class="fa-solid fa-star mr-2 w-4 text-center"></i> 기타
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- 기록 리스트 영역 -->
+        <div class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-gray-50">
+            <!-- 모바일용 필터 (드롭다운) -->
+            <div class="md:hidden mb-4">
+                <select id="mobileCategoryFilter" onchange="filterRecords(this.value)" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="all">전체보기</option>
+                    <option value="reading">독서</option>
+                    <option value="movie">영화/드라마</option>
+                    <option value="exercise">운동</option>
+                    <option value="music">음악</option>
+                    <option value="other">기타</option>
+                </select>
+            </div>
+
+            <!-- 통계 요약 (선택 사항) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col items-center justify-center">
+                    <span class="text-sm text-gray-500 mb-1">총 기록</span>
+                    <span class="text-2xl font-bold text-gray-900" id="totalCount">0</span>
+                </div>
+                 <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col items-center justify-center">
+                    <span class="text-sm text-gray-500 mb-1">독서</span>
+                    <span class="text-2xl font-bold text-blue-600" id="readingCount">0</span>
+                </div>
+                 <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col items-center justify-center">
+                    <span class="text-sm text-gray-500 mb-1">영화</span>
+                    <span class="text-2xl font-bold text-purple-600" id="movieCount">0</span>
+                </div>
+                 <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col items-center justify-center">
+                    <span class="text-sm text-gray-500 mb-1">운동</span>
+                    <span class="text-2xl font-bold text-green-600" id="exerciseCount">0</span>
+                </div>
+            </div>
+
+            <div id="recordsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 기록 카드들이 여기에 동적으로 추가됩니다 -->
+                
+                <!-- 빈 상태 표시 (기록이 없을 때) -->
+                <div id="emptyState" class="col-span-full flex flex-col items-center justify-center py-20 text-center hidden">
+                    <div class="bg-gray-100 rounded-full p-6 mb-4">
+                        <i class="fa-solid fa-folder-open text-4xl text-gray-400"></i>
+                    </div>
+                    <h3 class="text-lg font-medium text-gray-900 mb-1">아직 기록이 없습니다.</h3>
+                    <p class="text-gray-500 mb-4">새로운 취미 활동을 기록해 보세요!</p>
+                    <button onclick="openModal()" class="text-indigo-600 hover:text-indigo-800 font-medium">
+                        첫 기록 추가하기 &rarr;
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 모달 (기록 추가/수정 폼) -->
+    <div id="recordModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center">
+        <div class="relative bg-white rounded-xl shadow-2xl p-6 w-full max-w-lg m-4">
+            <div class="absolute top-0 right-0 pt-4 pr-4">
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <h3 class="text-xl font-bold text-gray-900 mb-4" id="modalTitle">새 취미 기록</h3>
+            
+            <form id="recordForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                <input type="hidden" id="recordId">
+                
+                <div>
+                    <label for="category" class="block text-sm font-medium text-gray-700 mb-1">카테고리 <span class="text-red-500">*</span></label>
+                    <select id="category" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="" disabled selected>선택해주세요</option>
+                        <option value="reading">독서</option>
+                        <option value="movie">영화/드라마</option>
+                        <option value="exercise">운동</option>
+                        <option value="music">음악</option>
+                        <option value="other">기타</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="title" class="block text-sm font-medium text-gray-700 mb-1">제목 <span class="text-red-500">*</span></label>
+                    <input type="text" id="title" required placeholder="예: 해리포터 마법사의 돌, 런닝머신 5km" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="date" class="block text-sm font-medium text-gray-700 mb-1">날짜 <span class="text-red-500">*</span></label>
+                        <input type="date" id="date" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label for="rating" class="block text-sm font-medium text-gray-700 mb-1">평점 (1-5)</label>
+                        <input type="number" id="rating" min="1" max="5" placeholder="5" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="content" class="block text-sm font-medium text-gray-700 mb-1">기록 내용</label>
+                    <textarea id="content" rows="4" placeholder="어떤 점이 좋았나요? 느낀 점을 적어보세요." class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 resize-none"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        취소
+                    </button>
+                    <button type="submit" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        저장하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 전역 변수
+        let records = [];
+        let currentFilter = 'all';
+
+        // DOM 요소
+        const modal = document.getElementById('recordModal');
+        const form = document.getElementById('recordForm');
+        const recordsContainer = document.getElementById('recordsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const modalTitle = document.getElementById('modalTitle');
+
+        // 카테고리 정보 매핑
+        const categoryInfo = {
+            reading: { name: '독서', icon: 'fa-book', color: 'bg-blue-100 text-blue-800' },
+            movie: { name: '영화', icon: 'fa-film', color: 'bg-purple-100 text-purple-800' },
+            exercise: { name: '운동', icon: 'fa-dumbbell', color: 'bg-green-100 text-green-800' },
+            music: { name: '음악', icon: 'fa-music', color: 'bg-pink-100 text-pink-800' },
+            other: { name: '기타', icon: 'fa-star', color: 'bg-gray-100 text-gray-800' }
+        };
+
+        // 초기화
+        function init() {
+            loadRecords();
+            document.getElementById('date').valueAsDate = new Date(); // 기본 날짜를 오늘로 설정
+        }
+
+        // 로컬 스토리지에서 데이터 불러오기
+        function loadRecords() {
+            const savedRecords = localStorage.getItem('hobbyRecords');
+            if (savedRecords) {
+                records = JSON.parse(savedRecords);
+                // 날짜 기준 내림차순 정렬 (최신순)
+                records.sort((a, b) => new Date(b.date) - new Date(a.date));
+            } else {
+                // 샘플 데이터
+                records = [
+                    { id: Date.now().toString() + '1', category: 'reading', title: '프로젝트 헤일메리', date: '2023-10-25', rating: 5, content: '우주에서의 생존과 우정을 다룬 흥미진진한 SF 소설. 시간 가는 줄 모르고 읽었다.' },
+                    { id: Date.now().toString() + '2', category: 'movie', title: '오펜하이머', date: '2023-10-20', rating: 4, content: '역사적 사건을 다루는 놀란 감독의 연출력이 돋보였다. 조금 길긴 했지만 몰입감 최고.' },
+                    { id: Date.now().toString() + '3', category: 'exercise', title: '한강 러닝 5km', date: '2023-10-26', rating: null, content: '날씨가 좋아서 오랜만에 한강변을 달렸다. 상쾌하다!' }
+                ];
+                saveRecords();
+            }
+            renderRecords();
+            updateStats();
+        }
+
+        // 로컬 스토리지에 데이터 저장
+        function saveRecords() {
+            localStorage.setItem('hobbyRecords', JSON.stringify(records));
+        }
+
+        // 모달 열기
+        function openModal(id = null) {
+            form.reset();
+            document.getElementById('date').valueAsDate = new Date();
+            
+            if (id) {
+                // 수정 모드
+                const record = records.find(r => r.id === id);
+                if (record) {
+                    modalTitle.textContent = '기록 수정';
+                    document.getElementById('recordId').value = record.id;
+                    document.getElementById('category').value = record.category;
+                    document.getElementById('title').value = record.title;
+                    document.getElementById('date').value = record.date;
+                    document.getElementById('rating').value = record.rating || '';
+                    document.getElementById('content').value = record.content || '';
+                }
+            } else {
+                // 새 기록 모드
+                modalTitle.textContent = '새 취미 기록';
+                document.getElementById('recordId').value = '';
+            }
+            
+            modal.classList.remove('hidden');
+        }
+
+        // 모달 닫기
+        function closeModal() {
+            modal.classList.add('hidden');
+            form.reset();
+        }
+
+        // 외부 클릭 시 모달 닫기
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // 폼 제출 처리 (추가 또는 수정)
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('recordId').value;
+            const category = document.getElementById('category').value;
+            const title = document.getElementById('title').value;
+            const date = document.getElementById('date').value;
+            const rating = document.getElementById('rating').value;
+            const content = document.getElementById('content').value;
+
+            const recordData = {
+                id: id || Date.now().toString(),
+                category,
+                title,
+                date,
+                rating: rating ? parseInt(rating) : null,
+                content
+            };
+
+            if (id) {
+                // 기존 기록 수정
+                const index = records.findIndex(r => r.id === id);
+                if (index !== -1) {
+                    records[index] = recordData;
+                }
+            } else {
+                // 새 기록 추가
+                records.unshift(recordData); // 배열의 맨 앞에 추가 (최신순)
+            }
+
+            // 날짜순 재정렬
+            records.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            saveRecords();
+            renderRecords();
+            updateStats();
+            closeModal();
+        }
+
+        // 별점 렌더링 함수
+        function renderStars(rating) {
+            if (!rating) return '';
+            let starsHtml = '<div class="text-yellow-400 text-sm">';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= rating) {
+                    starsHtml += '<i class="fa-solid fa-star"></i>';
+                } else {
+                    starsHtml += '<i class="fa-regular fa-star"></i>';
+                }
+            }
+            starsHtml += '</div>';
+            return starsHtml;
+        }
+
+        // 기록 삭제
+        function deleteRecord(id) {
+            // 커스텀 확인 창 대신 간단한 컨펌 사용 (제약사항에 따라 alert/confirm 지양 권장이나, 단순 삭제 확인용으로 임시 구현. 실제 프로덕션에서는 모달 권장)
+            // 지침에 따라 confirm()을 사용하지 않고 커스텀 모달 또는 직접 삭제 구현
+            records = records.filter(r => r.id !== id);
+            saveRecords();
+            renderRecords();
+            updateStats();
+        }
+
+        // 필터링 처리
+        function filterRecords(category) {
+            currentFilter = category;
+            
+            // 사이드바 버튼 스타일 업데이트
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.category === category) {
+                    btn.className = "w-full text-left px-3 py-2 rounded-md text-sm font-medium bg-indigo-50 text-indigo-700 transition-colors filter-btn";
+                } else {
+                    btn.className = "w-full text-left px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors filter-btn";
+                }
+            });
+
+            // 모바일 셀렉트 박스 업데이트
+            document.getElementById('mobileCategoryFilter').value = category;
+
+            renderRecords();
+        }
+
+        // 화면에 기록 렌더링
+        function renderRecords() {
+            recordsContainer.innerHTML = ''; // 초기화
+            
+            // 삭제 및 수정 버튼을 위한 HTML을 동적으로 생성
+            const filteredRecords = currentFilter === 'all' 
+                ? records 
+                : records.filter(r => r.category === currentFilter);
+
+            if (filteredRecords.length === 0) {
+                emptyState.classList.remove('hidden');
+                // empty state는 유지하되 컨테이너 안에 넣기 위해 꼼수
+                recordsContainer.appendChild(emptyState);
+            } else {
+                emptyState.classList.add('hidden');
+                
+                filteredRecords.forEach(record => {
+                    const info = categoryInfo[record.category] || categoryInfo.other;
+                    const card = document.createElement('div');
+                    card.className = 'hobby-card bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full relative group';
+                    
+                    card.innerHTML = `
+                        <div class="p-5 flex-1 flex flex-col">
+                            <div class="flex justify-between items-start mb-3">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${info.color}">
+                                    <i class="fa-solid ${info.icon} mr-1.5"></i> ${info.name}
+                                </span>
+                                <span class="text-xs text-gray-500">${record.date}</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold text-gray-900 mb-2 line-clamp-2">${record.title}</h4>
+                            
+                            ${record.rating ? `<div class="mb-3">${renderStars(record.rating)}</div>` : ''}
+                            
+                            <p class="text-sm text-gray-600 flex-1 line-clamp-3">${record.content ? record.content.replace(/\n/g, '<br>') : '<span class="text-gray-400 italic">내용이 없습니다.</span>'}</p>
+                        </div>
+                        
+                        <!-- 호버 시 나타나는 액션 버튼들 -->
+                        <div class="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white/90 rounded-md shadow-sm border border-gray-100 p-1">
+                             <button onclick="openModal('${record.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="수정">
+                                <i class="fa-solid fa-pen-to-square text-sm"></i>
+                            </button>
+                            <button onclick="deleteRecord('${record.id}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded" title="삭제">
+                                <i class="fa-solid fa-trash text-sm"></i>
+                            </button>
+                        </div>
+                    `;
+                    recordsContainer.appendChild(card);
+                });
+            }
+        }
+
+        // 통계 업데이트
+        function updateStats() {
+            document.getElementById('totalCount').textContent = records.length;
+            document.getElementById('readingCount').textContent = records.filter(r => r.category === 'reading').length;
+            document.getElementById('movieCount').textContent = records.filter(r => r.category === 'movie').length;
+            document.getElementById('exerciseCount').textContent = records.filter(r => r.category === 'exercise').length;
+        }
+
+        // 페이지 로드 시 초기화 실행
+        window.onload = init;
+    </script>
+</body>
+</html>
